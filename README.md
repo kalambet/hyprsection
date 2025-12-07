@@ -128,4 +128,4 @@ hyprctl activewindow | grep class
 
 ## License
 
-MIT
+GPL-3.0
