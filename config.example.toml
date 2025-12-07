@@ -1,0 +1,68 @@
+# Hyprsection Configuration
+# Copy to ~/.config/hyprsection/config.toml
+
+# Required: Default browser when no rules match
+default_browser = "firefox"
+
+# Browser definitions
+[browsers.firefox]
+name = "Firefox"
+command = "firefox --new-tab {url}"
+icon = "/usr/share/icons/hicolor/48x48/apps/firefox.png"
+
+[browsers.chrome]
+name = "Google Chrome"
+command = "google-chrome-stable --new-tab {url}"
+icon = "/usr/share/icons/hicolor/48x48/apps/google-chrome.png"
+
+[browsers.brave]
+name = "Brave"
+command = "brave --new-tab {url}"
+icon = "/usr/share/icons/hicolor/48x48/apps/brave-browser.png"
+
+[browsers.chromium]
+name = "Chromium"
+command = "chromium --new-tab {url}"
+icon = "/usr/share/icons/hicolor/48x48/apps/chromium.png"
+
+# Picker UI configuration (Walker for Omarchy)
+[ui]
+command = "walker --dmenu -p 'Open URL in…'"
+
+# Rules - processed top to bottom, first match wins
+# Available matchers: source_class, url_pattern, scheme
+
+[[rules]]
+name = "Slack → Chrome"
+source_class = "Slack"
+browser = "chrome"
+
+[[rules]]
+name = "Element → Brave"
+source_class = "Element"
+browser = "brave"
+
+[[rules]]
+name = "Discord → Chrome"
+source_class = "discord"
+browser = "chrome"
+
+[[rules]]
+name = "VSCode → Firefox"
+source_class = "Code"
+browser = "firefox"
+
+[[rules]]
+name = "GitHub → Firefox"
+url_pattern = "https://github.com/*"
+browser = "firefox"
+
+[[rules]]
+name = "Google Docs → Chrome"
+url_pattern = "https://docs.google.com/*"
+browser = "chrome"
+
+[[rules]]
+name = "YouTube → Brave"
+url_pattern = "https://*.youtube.com/*"
+browser = "brave"
