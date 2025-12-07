@@ -110,8 +110,8 @@ fn parseToml(allocator: std.mem.Allocator, arena: *std.heap.ArenaAllocator, cont
         .arena = arena,
     };
 
-    var browsers = std.ArrayList(Browser).init(arena_alloc);
-    var rules_list = std.ArrayList(Rule).init(arena_alloc);
+    var browsers: std.ArrayList(Browser) = .empty;
+    var rules_list: std.ArrayList(Rule) = .empty;
 
     var lines = std.mem.splitScalar(u8, content, '\n');
     var current_section: ?[]const u8 = null;
@@ -126,7 +126,7 @@ fn parseToml(allocator: std.mem.Allocator, arena: *std.heap.ArenaAllocator, cont
 
         if (std.mem.startsWith(u8, trimmed, "[[rules]]")) {
             if (current_rule) |rule| {
-                try rules_list.append(rule);
+                try rules_list.append(arena_alloc, rule);
             }
             current_rule = Rule{ .name = "", .browser = "" };
             current_section = "rules";
@@ -136,7 +136,7 @@ fn parseToml(allocator: std.mem.Allocator, arena: *std.heap.ArenaAllocator, cont
 
         if (std.mem.startsWith(u8, trimmed, "[browsers.")) {
             if (current_browser) |browser| {
-                try browsers.append(browser);
+                try browsers.append(arena_alloc, browser);
             }
             const end = std.mem.indexOf(u8, trimmed, "]") orelse continue;
             current_browser_id = trimmed[10..end];
@@ -152,7 +152,7 @@ fn parseToml(allocator: std.mem.Allocator, arena: *std.heap.ArenaAllocator, cont
 
         if (std.mem.startsWith(u8, trimmed, "[ui]")) {
             if (current_browser) |browser| {
-                try browsers.append(browser);
+                try browsers.append(arena_alloc, browser);
                 current_browser = null;
             }
             current_section = "ui";
@@ -161,7 +161,7 @@ fn parseToml(allocator: std.mem.Allocator, arena: *std.heap.ArenaAllocator, cont
 
         if (std.mem.startsWith(u8, trimmed, "[")) {
             if (current_browser) |browser| {
-                try browsers.append(browser);
+                try browsers.append(arena_alloc, browser);
                 current_browser = null;
             }
             current_section = null;
@@ -215,14 +215,14 @@ fn parseToml(allocator: std.mem.Allocator, arena: *std.heap.ArenaAllocator, cont
     }
 
     if (current_browser) |browser| {
-        try browsers.append(browser);
+        try browsers.append(arena_alloc, browser);
     }
     if (current_rule) |rule| {
-        try rules_list.append(rule);
+        try rules_list.append(arena_alloc, rule);
     }
 
-    cfg.browsers = try browsers.toOwnedSlice();
-    cfg.rules = try rules_list.toOwnedSlice();
+    cfg.browsers = try browsers.toOwnedSlice(arena_alloc);
+    cfg.rules = try rules_list.toOwnedSlice(arena_alloc);
 
     return cfg;
 }
@@ -241,7 +241,7 @@ test "parseToml basic" {
         \\browser = "chrome"
     ;
 
-    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    const arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     const arena_ptr = try std.testing.allocator.create(std.heap.ArenaAllocator);
     arena_ptr.* = arena;
     defer {

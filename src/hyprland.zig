@@ -14,8 +14,9 @@ pub fn getActiveWindow(allocator: std.mem.Allocator) !SourceApp {
     try child.spawn();
 
     const stdout = child.stdout orelse return error.NoStdout;
-    const output = try stdout.reader().readAllAlloc(allocator, 64 * 1024);
-    defer allocator.free(output);
+    var output_buf: [64 * 1024]u8 = undefined;
+    const bytes_read = try stdout.readAll(&output_buf);
+    const output = output_buf[0..bytes_read];
 
     const term = try child.wait();
     if (term.Exited != 0) {

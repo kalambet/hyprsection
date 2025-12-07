@@ -28,7 +28,8 @@ pub fn main() !void {
     }
 
     if (args.show_version) {
-        try std.io.getStdOut().writer().print("hyprsection {s}\n", .{version});
+        var stdout_writer = std.fs.File.stdout().writer(&.{});
+        try stdout_writer.interface.print("hyprsection {s}\n", .{version});
         return;
     }
 
@@ -126,7 +127,8 @@ fn printHelp() void {
         \\    ~/.config/hyprsection/config.toml
         \\
     ;
-    std.io.getStdOut().writer().writeAll(help) catch {};
+    var stdout_writer = std.fs.File.stdout().writer(&.{});
+    stdout_writer.interface.writeAll(help) catch {};
 }
 
 fn installDesktopFile(allocator: std.mem.Allocator) !void {

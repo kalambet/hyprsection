@@ -22,26 +22,26 @@ pub fn launch(allocator: std.mem.Allocator, browser: config.Browser, url: []cons
 }
 
 fn substituteUrl(allocator: std.mem.Allocator, command: []const u8, url: []const u8) ![]const u8 {
-    var result = std.ArrayList(u8).init(allocator);
-    errdefer result.deinit();
+    var result: std.ArrayList(u8) = .empty;
+    errdefer result.deinit(allocator);
 
     var i: usize = 0;
     while (i < command.len) {
         if (i + 5 <= command.len and std.mem.eql(u8, command[i .. i + 5], "{url}")) {
-            try result.appendSlice(url);
+            try result.appendSlice(allocator, url);
             i += 5;
         } else {
-            try result.append(command[i]);
+            try result.append(allocator, command[i]);
             i += 1;
         }
     }
 
-    return result.toOwnedSlice();
+    return result.toOwnedSlice(allocator);
 }
 
 fn parseCommand(allocator: std.mem.Allocator, command: []const u8) ![]const []const u8 {
-    var parts = std.ArrayList([]const u8).init(allocator);
-    errdefer parts.deinit();
+    var parts: std.ArrayList([]const u8) = .empty;
+    errdefer parts.deinit(allocator);
 
     var i: usize = 0;
     while (i < command.len) {
@@ -58,18 +58,18 @@ fn parseCommand(allocator: std.mem.Allocator, command: []const u8) ![]const []co
             while (i < command.len and command[i] != quote) {
                 i += 1;
             }
-            try parts.append(try allocator.dupe(u8, command[start..i]));
+            try parts.append(allocator, try allocator.dupe(u8, command[start..i]));
             if (i < command.len) i += 1;
         } else {
             const start = i;
             while (i < command.len and command[i] != ' ' and command[i] != '\t') {
                 i += 1;
             }
-            try parts.append(try allocator.dupe(u8, command[start..i]));
+            try parts.append(allocator, try allocator.dupe(u8, command[start..i]));
         }
     }
 
-    return parts.toOwnedSlice();
+    return parts.toOwnedSlice(allocator);
 }
 
 test "substituteUrl" {

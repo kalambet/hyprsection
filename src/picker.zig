@@ -13,21 +13,24 @@ pub fn show(allocator: std.mem.Allocator, cfg: config.Config) !?[]const u8 {
     try child.spawn();
 
     const stdin = child.stdin orelse return error.NoStdin;
-    var writer = stdin.writer();
+    var writer_buf: [4096]u8 = undefined;
+    var writer = stdin.writer(&writer_buf);
 
     for (cfg.browsers) |browser| {
         if (browser.icon) |icon| {
-            try writer.print("{s}\x00icon\x1f{s}\n", .{ browser.name, icon });
+            try writer.interface.print("{s}\x00icon\x1f{s}\n", .{ browser.name, icon });
         } else {
-            try writer.print("{s}\n", .{browser.name});
+            try writer.interface.print("{s}\n", .{browser.name});
         }
     }
+    try writer.interface.flush();
     child.stdin.?.close();
     child.stdin = null;
 
     const stdout = child.stdout orelse return error.NoStdout;
-    const output = try stdout.reader().readAllAlloc(allocator, 4096);
-    defer allocator.free(output);
+    var output_buf: [4096]u8 = undefined;
+    const bytes_read = stdout.readAll(&output_buf) catch 0;
+    const output = output_buf[0..bytes_read];
 
     const term = try child.wait();
     if (term.Exited != 0) {
@@ -49,8 +52,8 @@ pub fn show(allocator: std.mem.Allocator, cfg: config.Config) !?[]const u8 {
 }
 
 fn parseCommand(allocator: std.mem.Allocator, command: []const u8) ![]const []const u8 {
-    var parts = std.ArrayList([]const u8).init(allocator);
-    errdefer parts.deinit();
+    var parts: std.ArrayList([]const u8) = .empty;
+    errdefer parts.deinit(allocator);
 
     var i: usize = 0;
     while (i < command.len) {
@@ -67,18 +70,18 @@ fn parseCommand(allocator: std.mem.Allocator, command: []const u8) ![]const []co
             while (i < command.len and command[i] != quote) {
                 i += 1;
             }
-            try parts.append(try allocator.dupe(u8, command[start..i]));
+            try parts.append(allocator, try allocator.dupe(u8, command[start..i]));
             if (i < command.len) i += 1;
         } else {
             const start = i;
             while (i < command.len and command[i] != ' ' and command[i] != '\t') {
                 i += 1;
             }
-            try parts.append(try allocator.dupe(u8, command[start..i]));
+            try parts.append(allocator, try allocator.dupe(u8, command[start..i]));
         }
     }
 
-    return parts.toOwnedSlice();
+    return parts.toOwnedSlice(allocator);
 }
 
 test "parseCommand basic" {
